@@ -325,6 +325,7 @@
         <button type="button" class="dm-tab" data-demo="match">Match</button>
         <button type="button" class="dm-tab" data-demo="quiz">Quiz</button>
         <button type="button" class="dm-tab" data-demo="fill">Fill</button>
+        <button type="button" class="dm-tab" data-demo="fix">Fix</button>
         <button type="button" class="dm-tab" data-demo="timer">Timer</button>
         <button type="button" class="dm-tab" data-demo="checklist">Checklist</button>
         <button type="button" class="dm-tab" data-demo="shortAnswer">Short Answer</button>
@@ -460,6 +461,19 @@
           desc: "Điền vào chỗ trống hỗ trợ cả 2 chế độ: chọn chip nhanh hoặc tự gõ (hỗ trợ cú pháp siêu gọn {đáp án}).",
           run: (target) => GeminiKit.fill(SAMPLE_FILL, { target }),
           code: () => `GeminiKit.fill([\n  ["She ___ to London yesterday.", "went", ["go", "went", "going"], "Quá khứ đơn"],\n  "He is very {confident} before the interview."\n]);`
+        },
+        fix: {
+          desc: "Tìm & sửa lỗi sai trong câu: chạm đúng từ bị sai rồi chọn hoặc gõ lại từ đúng.",
+          run: (target) =>
+            GeminiKit.fix(
+              [
+                ["She {go->went} to school yesterday.", ["goes", "went", "going"], "Có 'yesterday' → dùng quá khứ đơn."],
+                ["He {don't->doesn't} like coffee.", "Chủ ngữ ngôi 3 số ít 'He' dùng doesn't."],
+                "They {was->were} very happy at the party."
+              ],
+              { target }
+            ),
+          code: () => `GeminiKit.fix([\n  ["She {go->went} to school yesterday.", ["goes", "went", "going"], "Quá khứ đơn."],\n  ["He {don't->doesn't} like coffee.", "He đi với doesn't."],\n  "They {was->were} very happy."\n]);`
         },
         timer: {
           desc: "Đồng hồ đếm ngược & bấm giờ gọn nhẹ cho mọi bài tập (luyện viết, giải đề, luyện nói).",

@@ -18,6 +18,7 @@ Gemini Canvas rất tiện nhưng nếu để Gemini tự code lại giao diện
 | `GeminiKit.match(list, opts)` | Nối cặp từ – nghĩa | Chia đợt thông minh (mặc định 5 cặp/đợt), đếm lỗi & tốc độ trung bình |
 | `GeminiKit.quiz(list, opts)` | Trắc nghiệm nhiều đáp án | Phím tắt `1–4`, hỗ trợ giải thích đáp án, dùng cho tiếng Anh lẫn mọi môn học |
 | `GeminiKit.fill(list, opts)` | Điền vào chỗ trống | Hỗ trợ cả chế độ chọn chip lẫn tự gõ, cú pháp siêu ngắn `"She {went} home."` |
+| `GeminiKit.fix(list, opts)` | Tìm & sửa lỗi sai | Chạm đúng từ sai trong câu rồi gõ hoặc chọn từ sửa, cú pháp `"She {go->went} home."` |
 | `GeminiKit.timer(cfg)` | Đồng hồ đếm ngược & bấm giờ | Đếm ngược (`"15m"`, `"90s"`, `"05:00"`) hoặc bấm giờ đếm xuôi (`GeminiKit.timer()`), kèm tên & đề bài |
 | `GeminiKit.checklist(items, opts)` | Checklist thành tựu | Tick chọn các tiêu chí/mục tiêu đã đạt, tiến độ trực quan, sao chép gửi lại Gemini |
 | `GeminiKit.shortAnswer(q, opts)` | Vấn đáp câu trả lời ngắn | Hỗ trợ 1 hoặc nhiều câu hỏi mở, gõ câu trả lời và sao chép gửi Gemini chấm |

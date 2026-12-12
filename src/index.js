@@ -11,7 +11,8 @@ const MODULES = {
   timer: runTimer,
   checklist: runChecklist,
   shortAnswer: runShortAnswer,
-  "short-answer": runShortAnswer
+  "short-answer": runShortAnswer,
+  fix: runFix
 };
 
 function runPack(steps, opts = {}) {
@@ -232,6 +233,7 @@ const GeminiKit = {
   checklist: runChecklist,
   shortAnswer: runShortAnswer,
   "short-answer": runShortAnswer,
+  fix: runFix,
   pack: runPack,
   config: GKCore.setConfig,
   setTheme: (mode) => GKCore.Theme.set(mode),

@@ -1778,6 +1778,70 @@ const GKCore = (() => {
       }
 
       /* ===========================================================
+       * MODULE: FIX (Spot & Fix Error in Sentence)
+       * =========================================================== */
+      .gk-fix-sentence {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: baseline;
+        gap: 8px 6px;
+        line-height: 1.5;
+      }
+
+      .gk-fix-unit {
+        display: inline-flex;
+        align-items: baseline;
+      }
+
+      .gk-fix-word {
+        padding: 6px 12px;
+        border-radius: 12px;
+        border: 2px solid transparent;
+        background-color: var(--gk-surface-sub);
+        color: var(--gk-text);
+        font-family: inherit;
+        font-size: clamp(18px, 4.2vw, 22px);
+        font-weight: 800;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.08s ease;
+      }
+
+      .gk-fix-word:hover:not(:disabled) {
+        border-color: var(--gk-border-focus);
+      }
+
+      .gk-fix-word:active:not(:disabled) {
+        transform: translateY(2px);
+      }
+
+      .gk-fix-word.is-selected {
+        background-color: var(--gk-accent-soft);
+        border-color: var(--gk-accent);
+        color: var(--gk-accent-text);
+      }
+
+      .gk-fix-word.is-ok {
+        background-color: var(--gk-green-soft);
+        border-color: var(--gk-green);
+        color: var(--gk-green-text);
+      }
+
+      .gk-fix-word.is-err {
+        background-color: var(--gk-red-soft);
+        border-color: var(--gk-red);
+        color: var(--gk-red-text);
+        text-decoration: line-through;
+      }
+
+      .gk-fix-punct {
+        font-size: clamp(18px, 4.2vw, 22px);
+        font-weight: 800;
+        color: var(--gk-text);
+        margin-left: 2px;
+      }
+
+      /* ===========================================================
        * PACK (Multi-App Lesson Tabs)
        * =========================================================== */
       .gk-pack-shell {
