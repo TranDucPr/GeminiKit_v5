@@ -154,7 +154,7 @@ function runPack(steps, opts = {}) {
           <footer class="gk-footer">
             <div class="gk-actions">
               <button id="gk-pack-restart" class="gk-btn gk-btn-neutral" type="button">Làm lại</button>
-              <button id="gk-pack-copy" class="gk-btn gk-btn-green" type="button" ${doneCount === 0 ? "disabled" : ""}>Sao chép</button>
+              <button id="gk-pack-copy" class="gk-btn gk-btn-green" type="button" ${doneCount === 0 ? "disabled" : ""}>Gửi nó cho Gemini</button>
             </div>
             <span id="gk-pack-copy-status" class="gk-visually-hidden" role="status"></span>
           </footer>
@@ -163,16 +163,22 @@ function runPack(steps, opts = {}) {
 
       const copyBtn = mount.querySelector("#gk-pack-copy");
       const statusEl = mount.querySelector("#gk-pack-copy-status");
+      let sending = false;
       if (copyBtn) {
         copyBtn.addEventListener("click", async () => {
+          if (sending) return;
+          sending = true;
           GKCore.SFX.tap();
           clearTimeout(copyTimer);
-          const ok = await GKCore.sendReport(combinedText);
-          copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
-          if (statusEl) statusEl.textContent = ok ? "Đã sao chép tổng kết" : "Không thể sao chép";
+          copyBtn.textContent = "Đang gửi...";
+          const res = await GKCore.sendReport(combinedText);
+          const label = res.sent ? "Đã gửi!" : res.copied ? "Đã chép!" : "Lỗi gửi";
+          copyBtn.textContent = label;
+          if (statusEl) statusEl.textContent = label;
           copyTimer = setTimeout(() => {
-            copyBtn.textContent = "Sao chép";
+            copyBtn.textContent = "Gửi nó cho Gemini";
             if (statusEl) statusEl.textContent = "";
+            sending = false;
           }, 1600);
         });
       }

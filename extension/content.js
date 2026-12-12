@@ -115,6 +115,13 @@
     return true;
   }
 
+  function replyAck(source, id, ok) {
+    if (!source || !id) return;
+    try {
+      source.postMessage({ source: "geminikit-bridge", type: "GK_SENT", id, ok }, "*");
+    } catch (_) {}
+  }
+
   window.addEventListener("message", async (event) => {
     const data = event.data;
     if (!data || data.source !== "geminikit" || data.type !== "GK_SEND_REPORT") return;
@@ -126,6 +133,7 @@
 
     const inputEl = findChatInput();
     if (!inputEl) {
+      replyAck(event.source, data.id, false);
       showToast("Không tìm thấy ô chat Gemini (kết quả đã được sao chép).", true);
       return;
     }
@@ -134,8 +142,10 @@
       fillInput(inputEl, data.text);
       await new Promise((r) => setTimeout(r, 120));
       await waitAndSend(inputEl);
+      replyAck(event.source, data.id, true);
       showToast("Đã gửi kết quả cho Gemini!");
     } catch (_) {
+      replyAck(event.source, data.id, false);
       showToast("Lỗi tự gửi — kết quả vẫn đã được sao chép.", true);
     }
   });

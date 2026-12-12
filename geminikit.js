@@ -514,16 +514,56 @@
       ].join("\n");
     }
 
-    function sendReport(body) {
-      const wrapped = wrapReport(body);
-      try {
-        const payload = { source: "geminikit", type: "GK_SEND_REPORT", text: wrapped };
-        if (typeof window !== "undefined") {
-          if (window.top && window.top !== window) window.top.postMessage(payload, "*");
-          else if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*");
+    let pendingBridgeAcks = new Map();
+    let bridgeListening = false;
+
+    function ensureBridgeListener() {
+      if (bridgeListening || typeof window === "undefined" || !window.addEventListener) return;
+      bridgeListening = true;
+      window.addEventListener("message", (event) => {
+        const data = event && event.data;
+        if (!data || data.source !== "geminikit-bridge" || data.type !== "GK_SENT") return;
+        const resolve = pendingBridgeAcks.get(data.id);
+        if (resolve) {
+          pendingBridgeAcks.delete(data.id);
+          resolve(Boolean(data.ok));
         }
-      } catch (_) {}
-      return copyText(wrapped);
+      });
+    }
+
+    async function sendReport(body) {
+      ensureBridgeListener();
+      const wrapped = wrapReport(body);
+      const id = `gk_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      const bridgePromise = new Promise((resolve) => {
+        let posted = false;
+        try {
+          const payload = { source: "geminikit", type: "GK_SEND_REPORT", id, text: wrapped };
+          if (typeof window !== "undefined") {
+            const target = window.top && window.top !== window ? window.top : window.parent !== window ? window.parent : null;
+            if (target) {
+              pendingBridgeAcks.set(id, resolve);
+              target.postMessage(payload, "*");
+              posted = true;
+            }
+          }
+        } catch (_) {}
+
+        if (!posted) {
+          resolve(false);
+          return;
+        }
+        setTimeout(() => {
+          if (pendingBridgeAcks.has(id)) {
+            pendingBridgeAcks.delete(id);
+            resolve(false);
+          }
+        }, 900);
+      });
+
+      const [sentByBridge, copied] = await Promise.all([bridgePromise, copyText(wrapped)]);
+      return { sent: sentByBridge, copied, ok: sentByBridge || copied };
     }
 
     function looksEnglish(text) {
@@ -2219,9 +2259,9 @@
             <button id="gk-pack-next" class="gk-btn gk-btn-green" type="button">${pack.isLast ? "Tổng kết" : "Tiếp tục"}</button>
           `
         : `
-            <button id="gk-copy" class="gk-btn gk-btn-neutral" type="button">Sao chép</button>
+            <button id="gk-retry" class="gk-btn gk-btn-neutral" type="button">${esc(retryLabel)}</button>
             ${hasWrongBtn ? `<button id="gk-retry-wrong" class="gk-btn gk-btn-blue" type="button">${esc(retryWrongLabel)}</button>` : ""}
-            <button id="gk-retry" class="gk-btn gk-btn-green" type="button">${esc(retryLabel)}</button>
+            <button id="gk-copy" class="gk-btn gk-btn-green" type="button">Gửi nó cho Gemini</button>
           `;
 
       mount.innerHTML = `
@@ -2245,18 +2285,23 @@
       const copyBtn = mount.querySelector("#gk-copy");
       const copyStatus = mount.querySelector("#gk-copy-status");
       let copyTimer = null;
+      let sending = false;
 
       if (copyBtn) {
         copyBtn.addEventListener("click", async () => {
+          if (sending) return;
+          sending = true;
           SFX.tap();
           clearTimeout(copyTimer);
-          const ok = await sendReport(reportText);
-          const label = ok ? "Đã gửi!" : "Lỗi chép";
+          copyBtn.textContent = "Đang gửi...";
+          const res = await sendReport(reportText);
+          const label = res.sent ? "Đã gửi!" : res.copied ? "Đã chép!" : "Lỗi gửi";
           copyBtn.textContent = label;
-          if (copyStatus) copyStatus.textContent = ok ? "Đã sao chép kết quả vào bộ nhớ tạm" : "Không thể sao chép";
+          if (copyStatus) copyStatus.textContent = label;
           copyTimer = setTimeout(() => {
-            copyBtn.textContent = "Sao chép";
+            copyBtn.textContent = "Gửi nó cho Gemini";
             if (copyStatus) copyStatus.textContent = "";
+            sending = false;
           }, 1600);
         });
       }
@@ -4561,7 +4606,7 @@
 
           const primaryHtml = pack
             ? `<button id="gk-cl-next" class="gk-btn gk-btn-green" type="button">${pack.isLast ? "Tổng kết" : "Tiếp tục"}</button>`
-            : `<button id="gk-cl-copy" class="gk-btn gk-btn-green" type="button">Sao chép</button>`;
+            : `<button id="gk-cl-copy" class="gk-btn gk-btn-green" type="button">Gửi nó cho Gemini</button>`;
 
           mount.innerHTML = `
             <div class="gk-card">
@@ -4607,16 +4652,22 @@
 
           const copyBtn = mount.querySelector("#gk-cl-copy");
           const statusEl = mount.querySelector("#gk-cl-status");
+          let sending = false;
           if (copyBtn) {
             copyBtn.addEventListener("click", async () => {
+              if (sending) return;
+              sending = true;
               GKCore.SFX.tap();
               clearTimeout(copyTimer);
-              const ok = await GKCore.sendReport(buildReportText());
-              copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
-              if (statusEl) statusEl.textContent = ok ? "Đã sao chép checklist" : "Không thể sao chép";
+              copyBtn.textContent = "Đang gửi...";
+              const res = await GKCore.sendReport(buildReportText());
+              const label = res.sent ? "Đã gửi!" : res.copied ? "Đã chép!" : "Lỗi gửi";
+              copyBtn.textContent = label;
+              if (statusEl) statusEl.textContent = label;
               copyTimer = setTimeout(() => {
-                copyBtn.textContent = "Sao chép";
+                copyBtn.textContent = "Gửi nó cho Gemini";
                 if (statusEl) statusEl.textContent = "";
+                sending = false;
               }, 1600);
             });
           }
@@ -4780,7 +4831,7 @@
 
           const primaryHtml = pack
             ? `<button id="gk-sa-next" class="gk-btn gk-btn-green" type="button" ${answered === 0 ? "disabled" : ""}>${pack.isLast ? "Tổng kết" : "Tiếp tục"}</button>`
-            : `<button id="gk-sa-copy" class="gk-btn gk-btn-green" type="button" ${answered === 0 ? "disabled" : ""}>Sao chép</button>`;
+            : `<button id="gk-sa-copy" class="gk-btn gk-btn-green" type="button" ${answered === 0 ? "disabled" : ""}>Gửi nó cho Gemini</button>`;
 
           mount.innerHTML = `
             <div class="gk-card">
@@ -4838,16 +4889,22 @@
 
           const copyBtn = mount.querySelector("#gk-sa-copy");
           const statusEl = mount.querySelector("#gk-sa-status");
+          let sending = false;
           if (copyBtn) {
             copyBtn.addEventListener("click", async () => {
+              if (sending) return;
+              sending = true;
               GKCore.SFX.finish();
               clearTimeout(copyTimer);
-              const ok = await GKCore.sendReport(buildReportText());
-              copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
-              if (statusEl) statusEl.textContent = ok ? "Đã sao chép câu trả lời" : "Không thể sao chép";
+              copyBtn.textContent = "Đang gửi...";
+              const res = await GKCore.sendReport(buildReportText());
+              const label = res.sent ? "Đã gửi!" : res.copied ? "Đã chép!" : "Lỗi gửi";
+              copyBtn.textContent = label;
+              if (statusEl) statusEl.textContent = label;
               copyTimer = setTimeout(() => {
-                copyBtn.textContent = "Sao chép";
+                copyBtn.textContent = "Gửi nó cho Gemini";
                 if (statusEl) statusEl.textContent = "";
+                sending = false;
               }, 1600);
             });
           }
@@ -5464,7 +5521,7 @@
             <footer class="gk-footer">
               <div class="gk-actions">
                 <button id="gk-pack-restart" class="gk-btn gk-btn-neutral" type="button">Làm lại</button>
-                <button id="gk-pack-copy" class="gk-btn gk-btn-green" type="button" ${doneCount === 0 ? "disabled" : ""}>Sao chép</button>
+                <button id="gk-pack-copy" class="gk-btn gk-btn-green" type="button" ${doneCount === 0 ? "disabled" : ""}>Gửi nó cho Gemini</button>
               </div>
               <span id="gk-pack-copy-status" class="gk-visually-hidden" role="status"></span>
             </footer>
@@ -5473,16 +5530,22 @@
 
         const copyBtn = mount.querySelector("#gk-pack-copy");
         const statusEl = mount.querySelector("#gk-pack-copy-status");
+        let sending = false;
         if (copyBtn) {
           copyBtn.addEventListener("click", async () => {
+            if (sending) return;
+            sending = true;
             GKCore.SFX.tap();
             clearTimeout(copyTimer);
-            const ok = await GKCore.sendReport(combinedText);
-            copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
-            if (statusEl) statusEl.textContent = ok ? "Đã sao chép tổng kết" : "Không thể sao chép";
+            copyBtn.textContent = "Đang gửi...";
+            const res = await GKCore.sendReport(combinedText);
+            const label = res.sent ? "Đã gửi!" : res.copied ? "Đã chép!" : "Lỗi gửi";
+            copyBtn.textContent = label;
+            if (statusEl) statusEl.textContent = label;
             copyTimer = setTimeout(() => {
-              copyBtn.textContent = "Sao chép";
+              copyBtn.textContent = "Gửi nó cho Gemini";
               if (statusEl) statusEl.textContent = "";
+              sending = false;
             }, 1600);
           });
         }
