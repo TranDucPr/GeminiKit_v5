@@ -182,8 +182,8 @@ const runChecklist = (() => {
           copyBtn.addEventListener("click", async () => {
             GKCore.SFX.tap();
             clearTimeout(copyTimer);
-            const ok = await GKCore.copyText(GKCore.wrapReport(buildReportText()));
-            copyBtn.textContent = ok ? "Đã chép!" : "Lỗi chép";
+            const ok = await GKCore.sendReport(buildReportText());
+            copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
             if (statusEl) statusEl.textContent = ok ? "Đã sao chép checklist" : "Không thể sao chép";
             copyTimer = setTimeout(() => {
               copyBtn.textContent = "Sao chép";

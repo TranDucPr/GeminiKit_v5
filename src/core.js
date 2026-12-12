@@ -504,6 +504,18 @@ const GKCore = (() => {
     ].join("\n");
   }
 
+  function sendReport(body) {
+    const wrapped = wrapReport(body);
+    try {
+      const payload = { source: "geminikit", type: "GK_SEND_REPORT", text: wrapped };
+      if (typeof window !== "undefined") {
+        if (window.top && window.top !== window) window.top.postMessage(payload, "*");
+        else if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*");
+      }
+    } catch (_) {}
+    return copyText(wrapped);
+  }
+
   function looksEnglish(text) {
     const s = String(text || "").trim();
     if (!s) return false;
@@ -2228,8 +2240,8 @@ const GKCore = (() => {
       copyBtn.addEventListener("click", async () => {
         SFX.tap();
         clearTimeout(copyTimer);
-        const ok = await copyText(wrapReport(reportText));
-        const label = ok ? "Đã chép!" : "Lỗi chép";
+        const ok = await sendReport(reportText);
+        const label = ok ? "Đã gửi!" : "Lỗi chép";
         copyBtn.textContent = label;
         if (copyStatus) copyStatus.textContent = ok ? "Đã sao chép kết quả vào bộ nhớ tạm" : "Không thể sao chép";
         copyTimer = setTimeout(() => {
@@ -2284,6 +2296,7 @@ const GKCore = (() => {
     isImeEnter,
     copyText,
     wrapReport,
+    sendReport,
     looksEnglish,
     registerCleanup,
     onKeydown,

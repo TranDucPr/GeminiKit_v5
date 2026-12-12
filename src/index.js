@@ -167,8 +167,8 @@ function runPack(steps, opts = {}) {
         copyBtn.addEventListener("click", async () => {
           GKCore.SFX.tap();
           clearTimeout(copyTimer);
-          const ok = await GKCore.copyText(GKCore.wrapReport(combinedText));
-          copyBtn.textContent = ok ? "Đã chép!" : "Lỗi chép";
+          const ok = await GKCore.sendReport(combinedText);
+          copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
           if (statusEl) statusEl.textContent = ok ? "Đã sao chép tổng kết" : "Không thể sao chép";
           copyTimer = setTimeout(() => {
             copyBtn.textContent = "Sao chép";

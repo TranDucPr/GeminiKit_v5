@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "GeminiKit Bridge",
+  "version": "1.0.0",
+  "description": "Tự động gửi kết quả từ GeminiKit trong Gemini Canvas thẳng vào ô chat Gemini chỉ với 1 cú bấm.",
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

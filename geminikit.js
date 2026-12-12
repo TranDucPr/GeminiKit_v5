@@ -514,6 +514,18 @@
       ].join("\n");
     }
 
+    function sendReport(body) {
+      const wrapped = wrapReport(body);
+      try {
+        const payload = { source: "geminikit", type: "GK_SEND_REPORT", text: wrapped };
+        if (typeof window !== "undefined") {
+          if (window.top && window.top !== window) window.top.postMessage(payload, "*");
+          else if (window.parent && window.parent !== window) window.parent.postMessage(payload, "*");
+        }
+      } catch (_) {}
+      return copyText(wrapped);
+    }
+
     function looksEnglish(text) {
       const s = String(text || "").trim();
       if (!s) return false;
@@ -2238,8 +2250,8 @@
         copyBtn.addEventListener("click", async () => {
           SFX.tap();
           clearTimeout(copyTimer);
-          const ok = await copyText(wrapReport(reportText));
-          const label = ok ? "Đã chép!" : "Lỗi chép";
+          const ok = await sendReport(reportText);
+          const label = ok ? "Đã gửi!" : "Lỗi chép";
           copyBtn.textContent = label;
           if (copyStatus) copyStatus.textContent = ok ? "Đã sao chép kết quả vào bộ nhớ tạm" : "Không thể sao chép";
           copyTimer = setTimeout(() => {
@@ -2294,6 +2306,7 @@
       isImeEnter,
       copyText,
       wrapReport,
+      sendReport,
       looksEnglish,
       registerCleanup,
       onKeydown,
@@ -4598,8 +4611,8 @@
             copyBtn.addEventListener("click", async () => {
               GKCore.SFX.tap();
               clearTimeout(copyTimer);
-              const ok = await GKCore.copyText(GKCore.wrapReport(buildReportText()));
-              copyBtn.textContent = ok ? "Đã chép!" : "Lỗi chép";
+              const ok = await GKCore.sendReport(buildReportText());
+              copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
               if (statusEl) statusEl.textContent = ok ? "Đã sao chép checklist" : "Không thể sao chép";
               copyTimer = setTimeout(() => {
                 copyBtn.textContent = "Sao chép";
@@ -4829,8 +4842,8 @@
             copyBtn.addEventListener("click", async () => {
               GKCore.SFX.finish();
               clearTimeout(copyTimer);
-              const ok = await GKCore.copyText(GKCore.wrapReport(buildReportText()));
-              copyBtn.textContent = ok ? "Đã chép!" : "Lỗi chép";
+              const ok = await GKCore.sendReport(buildReportText());
+              copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
               if (statusEl) statusEl.textContent = ok ? "Đã sao chép câu trả lời" : "Không thể sao chép";
               copyTimer = setTimeout(() => {
                 copyBtn.textContent = "Sao chép";
@@ -5464,8 +5477,8 @@
           copyBtn.addEventListener("click", async () => {
             GKCore.SFX.tap();
             clearTimeout(copyTimer);
-            const ok = await GKCore.copyText(GKCore.wrapReport(combinedText));
-            copyBtn.textContent = ok ? "Đã chép!" : "Lỗi chép";
+            const ok = await GKCore.sendReport(combinedText);
+            copyBtn.textContent = ok ? "Đã gửi!" : "Lỗi chép";
             if (statusEl) statusEl.textContent = ok ? "Đã sao chép tổng kết" : "Không thể sao chép";
             copyTimer = setTimeout(() => {
               copyBtn.textContent = "Sao chép";
