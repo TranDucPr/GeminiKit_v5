@@ -133,7 +133,7 @@ const runScramble = (() => {
 
         streak = ok ? streak + 1 : 0;
         checked = { ok, userAns, timeSec };
-        results.push({ item: q, prompt: q.prompt, answer: q.answer, userAns, ok, timeSec });
+        results.push({ item: q, prompt: GKCore.stripGloss(q.prompt), answer: q.answer, userAns, ok, timeSec });
 
         if (ok) GKCore.SFX.correct();
         else GKCore.SFX.wrong();
@@ -205,7 +205,7 @@ const runScramble = (() => {
 
             <main class="gk-main">
               <div class="gk-prompt-wrap">
-                <h1 class="gk-prompt">${GKCore.esc(q.prompt)}</h1>
+                <h1 class="gk-prompt">${GKCore.renderRichText(q.prompt, opts.gloss)}</h1>
               </div>
 
               <div class="${trayCls}" aria-label="Câu bạn đang ghép">${trayHtml}</div>
@@ -230,6 +230,7 @@ const runScramble = (() => {
         `;
 
         GKCore.bindTopBar(mount);
+        GKCore.bindGloss(mount);
 
         mount.querySelectorAll("[data-pick-id]").forEach((btn) => {
           btn.addEventListener("click", () => pickToken(Number(btn.getAttribute("data-pick-id"))));

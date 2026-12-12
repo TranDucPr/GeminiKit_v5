@@ -80,7 +80,8 @@ const runFill = (() => {
             answer,
             choices,
             hint: item.hint ? String(item.hint).trim() : "",
-            explain: item.explain || item.explanation ? String(item.explain || item.explanation).trim() : ""
+            explain: item.explain || item.explanation ? String(item.explain || item.explanation).trim() : "",
+            gloss: item.gloss && typeof item.gloss === "object" ? item.gloss : null
           });
         }
       }
@@ -92,14 +93,14 @@ const runFill = (() => {
     return String(answer).split(/\s*\/\s*/)[0].trim();
   }
 
-  function formatSentenceHtml(sentence, fillText, stateCls) {
+  function formatSentenceHtml(sentence, fillText, stateCls, glossMap) {
     const safeFill = fillText ? GKCore.esc(fillText) : "______";
     const blankCls = `gk-blank ${fillText ? "" : "is-empty"} ${stateCls || ""}`.trim();
     const parts = sentence.split(/_{2,}/);
     if (parts.length < 2) {
-      return `${GKCore.esc(sentence)} <span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>`;
+      return `${GKCore.renderRichText(sentence, glossMap)} <span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>`;
     }
-    return `${GKCore.esc(parts[0])}<span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>${GKCore.esc(parts.slice(1).join("___"))}`;
+    return `${GKCore.renderRichText(parts[0], glossMap)}<span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>${GKCore.renderRichText(parts.slice(1).join("___"), glossMap)}`;
   }
 
   return function fill(itemList, opts = {}) {
@@ -147,7 +148,7 @@ const runFill = (() => {
         checked = { ok, userAns, timeSec };
         results.push({
           item: q,
-          prompt: q.sentence,
+          prompt: GKCore.stripGloss(q.sentence),
           answer: q.answer,
           userAns,
           ok,
@@ -247,7 +248,7 @@ const runFill = (() => {
 
             <main class="gk-main">
               <div class="gk-prompt-wrap">
-                <p class="gk-sentence">${formatSentenceHtml(q.sentence, blankValue, blankState)}</p>
+                <p class="gk-sentence">${formatSentenceHtml(q.sentence, blankValue, blankState, q.gloss || opts.gloss)}</p>
                 ${q.hint ? `<p class="gk-subtext">${GKCore.esc(q.hint)}</p>` : ""}
               </div>
 
@@ -266,6 +267,7 @@ const runFill = (() => {
         `;
 
         GKCore.bindTopBar(mount);
+        GKCore.bindGloss(mount);
 
         const primaryBtn = mount.querySelector("#gk-primary");
         const blankEl = mount.querySelector("#gk-blank-preview");

@@ -566,6 +566,91 @@
       return { sent: sentByBridge, copied, ok: sentByBridge || copied };
     }
 
+    function stripGloss(str) {
+      return String(str == null ? "" : str).replace(/\[([^\]|]+)\|([^\]]+)\]/g, "$1");
+    }
+
+    function escapeRegex(s) {
+      return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function renderRichText(str, glossMap) {
+      const raw = String(str == null ? "" : str);
+      const parts = [];
+      const inlineRe = /\[([^\]|]+)\|([^\]]+)\]/g;
+      let last = 0;
+      let m;
+
+      const pushPlain = (chunk) => {
+        if (!chunk) return;
+        if (glossMap && typeof glossMap === "object") {
+          const keys = Object.keys(glossMap)
+            .filter((k) => k && glossMap[k])
+            .sort((a, b) => b.length - a.length);
+          if (keys.length) {
+            const re = new RegExp(`\\b(${keys.map(escapeRegex).join("|")})\\b`, "gi");
+            let subLast = 0;
+            let sm;
+            while ((sm = re.exec(chunk))) {
+              if (sm.index > subLast) parts.push(esc(chunk.slice(subLast, sm.index)));
+              const matched = sm[1];
+              const foundKey = keys.find((k) => k.toLowerCase() === matched.toLowerCase());
+              const meaning = foundKey ? glossMap[foundKey] : "";
+              parts.push(glossSpanHtml(matched, meaning));
+              subLast = sm.index + matched.length;
+            }
+            if (subLast < chunk.length) parts.push(esc(chunk.slice(subLast)));
+            return;
+          }
+        }
+        parts.push(esc(chunk));
+      };
+
+      while ((m = inlineRe.exec(raw))) {
+        pushPlain(raw.slice(last, m.index));
+        parts.push(glossSpanHtml(m[1].trim(), m[2].trim()));
+        last = m.index + m[0].length;
+      }
+      pushPlain(raw.slice(last));
+      return parts.join("");
+    }
+
+    function glossSpanHtml(word, meaning) {
+      return `<span class="gk-gloss-wrap"><button type="button" class="gk-gloss-btn" data-gk-gloss="1" aria-expanded="false">${esc(word)}</button><span class="gk-gloss-pop" role="tooltip">${esc(meaning)}</span></span>`;
+    }
+
+    function bindGloss(mount) {
+      const buttons = mount.querySelectorAll("[data-gk-gloss]");
+      if (!buttons.length) return;
+
+      function closeAll(except) {
+        buttons.forEach((btn) => {
+          if (btn === except) return;
+          btn.classList.remove("is-open");
+          btn.setAttribute("aria-expanded", "false");
+          const pop = btn.nextElementSibling;
+          if (pop) pop.classList.remove("is-open");
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const willOpen = !btn.classList.contains("is-open");
+          closeAll(willOpen ? btn : null);
+          btn.classList.toggle("is-open", willOpen);
+          btn.setAttribute("aria-expanded", String(willOpen));
+          const pop = btn.nextElementSibling;
+          if (pop) pop.classList.toggle("is-open", willOpen);
+          SFX.tap();
+        });
+      });
+
+      const onDocClick = () => closeAll(null);
+      document.addEventListener("click", onDocClick);
+      registerCleanup(() => document.removeEventListener("click", onDocClick));
+    }
+
     function looksEnglish(text) {
       const s = String(text || "").trim();
       if (!s) return false;
@@ -1904,6 +1989,74 @@
         }
 
         /* ===========================================================
+         * INLINE GLOSS (Tap-to-peek word meaning)
+         * =========================================================== */
+        .gk-gloss-wrap {
+          position: relative;
+          display: inline;
+        }
+
+        .gk-gloss-btn {
+          display: inline;
+          padding: 0 1px 1px;
+          margin: 0;
+          border: none;
+          border-bottom: 2.5px dotted var(--gk-border-focus);
+          border-radius: 2px;
+          background: transparent;
+          color: inherit;
+          font: inherit;
+          line-height: inherit;
+          cursor: pointer;
+          transition: color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .gk-gloss-btn:hover,
+        .gk-gloss-btn.is-open {
+          color: var(--gk-accent-text);
+          border-bottom-color: var(--gk-accent);
+        }
+
+        .gk-gloss-pop {
+          position: absolute;
+          left: 50%;
+          bottom: calc(100% + 10px);
+          transform: translateX(-50%) translateY(4px);
+          width: max-content;
+          max-width: 240px;
+          padding: 7px 12px;
+          border-radius: 12px;
+          border: 2px solid var(--gk-border);
+          background-color: var(--gk-surface);
+          color: var(--gk-text);
+          font-size: 14px;
+          font-weight: 800;
+          line-height: 1.35;
+          text-align: center;
+          white-space: normal;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+          opacity: 0;
+          pointer-events: none;
+          z-index: 40;
+          transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+
+        .gk-gloss-pop::after {
+          content: "";
+          position: absolute;
+          top: 100%;
+          left: 50%;
+          transform: translateX(-50%);
+          border: 6px solid transparent;
+          border-top-color: var(--gk-border);
+        }
+
+        .gk-gloss-pop.is-open {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+
+        /* ===========================================================
          * PACK (Multi-App Lesson Tabs)
          * =========================================================== */
         .gk-pack-shell {
@@ -2352,6 +2505,9 @@
       copyText,
       wrapReport,
       sendReport,
+      stripGloss,
+      renderRichText,
+      bindGloss,
       looksEnglish,
       registerCleanup,
       onKeydown,
@@ -3027,7 +3183,7 @@
 
           streak = ok ? streak + 1 : 0;
           checked = { ok, userAns, timeSec };
-          results.push({ item: q, prompt: q.prompt, answer: q.answer, userAns, ok, timeSec });
+          results.push({ item: q, prompt: GKCore.stripGloss(q.prompt), answer: q.answer, userAns, ok, timeSec });
 
           if (ok) GKCore.SFX.correct();
           else GKCore.SFX.wrong();
@@ -3099,7 +3255,7 @@
 
               <main class="gk-main">
                 <div class="gk-prompt-wrap">
-                  <h1 class="gk-prompt">${GKCore.esc(q.prompt)}</h1>
+                  <h1 class="gk-prompt">${GKCore.renderRichText(q.prompt, opts.gloss)}</h1>
                 </div>
 
                 <div class="${trayCls}" aria-label="Câu bạn đang ghép">${trayHtml}</div>
@@ -3124,6 +3280,7 @@
           `;
 
           GKCore.bindTopBar(mount);
+          GKCore.bindGloss(mount);
 
           mount.querySelectorAll("[data-pick-id]").forEach((btn) => {
             btn.addEventListener("click", () => pickToken(Number(btn.getAttribute("data-pick-id"))));
@@ -3602,7 +3759,7 @@
           checked = { ok, selectedIdx, timeSec };
           results.push({
             item: q.source || q,
-            question: q.question,
+            question: GKCore.stripGloss(q.question),
             userAns: q.options[selectedIdx],
             answer: q.options[q.answerIdx],
             ok,
@@ -3685,7 +3842,7 @@
 
               <main class="gk-main">
                 <div class="gk-prompt-wrap">
-                  <h1 class="gk-prompt" style="font-size:clamp(20px,4.4vw,26px);">${GKCore.esc(q.question)}</h1>
+                  <h1 class="gk-prompt" style="font-size:clamp(20px,4.4vw,26px);">${GKCore.renderRichText(q.question, opts.gloss)}</h1>
                 </div>
 
                 <div class="gk-options" role="group" aria-label="Các lựa chọn trả lời">
@@ -3705,6 +3862,7 @@
           `;
 
           GKCore.bindTopBar(mount);
+          GKCore.bindGloss(mount);
 
           mount.querySelectorAll("[data-opt-idx]").forEach((btn) => {
             btn.addEventListener("click", () => selectOption(Number(btn.getAttribute("data-opt-idx"))));
@@ -3863,7 +4021,8 @@
               answer,
               choices,
               hint: item.hint ? String(item.hint).trim() : "",
-              explain: item.explain || item.explanation ? String(item.explain || item.explanation).trim() : ""
+              explain: item.explain || item.explanation ? String(item.explain || item.explanation).trim() : "",
+              gloss: item.gloss && typeof item.gloss === "object" ? item.gloss : null
             });
           }
         }
@@ -3875,14 +4034,14 @@
       return String(answer).split(/\s*\/\s*/)[0].trim();
     }
 
-    function formatSentenceHtml(sentence, fillText, stateCls) {
+    function formatSentenceHtml(sentence, fillText, stateCls, glossMap) {
       const safeFill = fillText ? GKCore.esc(fillText) : "______";
       const blankCls = `gk-blank ${fillText ? "" : "is-empty"} ${stateCls || ""}`.trim();
       const parts = sentence.split(/_{2,}/);
       if (parts.length < 2) {
-        return `${GKCore.esc(sentence)} <span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>`;
+        return `${GKCore.renderRichText(sentence, glossMap)} <span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>`;
       }
-      return `${GKCore.esc(parts[0])}<span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>${GKCore.esc(parts.slice(1).join("___"))}`;
+      return `${GKCore.renderRichText(parts[0], glossMap)}<span class="${blankCls}" id="gk-blank-preview">${safeFill}</span>${GKCore.renderRichText(parts.slice(1).join("___"), glossMap)}`;
     }
 
     return function fill(itemList, opts = {}) {
@@ -3930,7 +4089,7 @@
           checked = { ok, userAns, timeSec };
           results.push({
             item: q,
-            prompt: q.sentence,
+            prompt: GKCore.stripGloss(q.sentence),
             answer: q.answer,
             userAns,
             ok,
@@ -4030,7 +4189,7 @@
 
               <main class="gk-main">
                 <div class="gk-prompt-wrap">
-                  <p class="gk-sentence">${formatSentenceHtml(q.sentence, blankValue, blankState)}</p>
+                  <p class="gk-sentence">${formatSentenceHtml(q.sentence, blankValue, blankState, q.gloss || opts.gloss)}</p>
                   ${q.hint ? `<p class="gk-subtext">${GKCore.esc(q.hint)}</p>` : ""}
                 </div>
 
@@ -4049,6 +4208,7 @@
           `;
 
           GKCore.bindTopBar(mount);
+          GKCore.bindGloss(mount);
 
           const primaryBtn = mount.querySelector("#gk-primary");
           const blankEl = mount.querySelector("#gk-blank-preview");

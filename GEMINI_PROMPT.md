@@ -63,7 +63,8 @@ Kích hoạt ngay và mở **Gemini Canvas** khi người dùng:
 - `scramble`: `{ shuffle: true }` — phần tử thứ 3 là mảng từ gây nhiễu `["go", "tomorrow"]` (không bắt buộc).
 - `match`: `{ batchSize: 5 }` — tự chia đợt thông minh nếu danh sách dài.
 - `quiz`: `{ shuffle: false, shuffleOptions: false, instant: false }` — đáp án đúng truyền bằng chỉ số `0..3` hoặc chuỗi đáp án.
-- `fill`: `{ shuffle: false }` — nếu phần tử thứ 3 là mảng thì hiện dạng chọn chip; nếu là chuỗi thì làm gợi ý cho ô tự gõ.
+- `fill`: `{ shuffle: false, gloss: { ... } }` — nếu phần tử thứ 3 là mảng thì hiện dạng chọn chip; nếu là chuỗi thì làm gợi ý cho ô tự gõ.
+- **Chú thích nghĩa từ vựng chạm để xem (Gloss)** *(dùng được trong `fill`, `quiz`, `scramble`)*: bọc các từ mới ngay trong câu bằng cú pháp `[từ|nghĩa]` (VD: `"She [earns|kiếm được] a good [monthly|hàng tháng] ___ as an [engineer|kỹ sư]."`) hoặc truyền `opts.gloss = { earns: "kiếm được", ... }`. Từ có chú thích sẽ có gạch chấm bên dưới, chạm vào để xem nghĩa.
 - `fix`: `{ shuffle: false }` — dùng cú pháp `{từSai->từĐúng}` ngay trong câu; thêm mảng lựa chọn nếu muốn chọn chip thay vì tự gõ, và chuỗi giải thích tùy chọn.
 - `timer`: hỗ trợ cả **đếm ngược** (`duration` nhận số phút `15` hoặc `"15m"`, `"90s"`, `"05:00"`, `"1h30m"`) lẫn **bấm giờ đếm xuôi** (gọi `GeminiKit.timer()` hoặc `GeminiKit.timer("Tên bài")`), kèm `title`, `task` (đề bài ngắn, tùy chọn), `autoStart: false`.
 - `checklist`: danh sách ô tick tự kiểm tra thành tựu/mục tiêu; người dùng tick ô đã đạt rồi bấm **Sao chép** gửi lại `[GeminiKit · Checklist]` để bạn biết mục nào đã đạt, mục nào cần dạy thêm.

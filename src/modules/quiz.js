@@ -114,7 +114,7 @@ const runQuiz = (() => {
         checked = { ok, selectedIdx, timeSec };
         results.push({
           item: q.source || q,
-          question: q.question,
+          question: GKCore.stripGloss(q.question),
           userAns: q.options[selectedIdx],
           answer: q.options[q.answerIdx],
           ok,
@@ -197,7 +197,7 @@ const runQuiz = (() => {
 
             <main class="gk-main">
               <div class="gk-prompt-wrap">
-                <h1 class="gk-prompt" style="font-size:clamp(20px,4.4vw,26px);">${GKCore.esc(q.question)}</h1>
+                <h1 class="gk-prompt" style="font-size:clamp(20px,4.4vw,26px);">${GKCore.renderRichText(q.question, opts.gloss)}</h1>
               </div>
 
               <div class="gk-options" role="group" aria-label="Các lựa chọn trả lời">
@@ -217,6 +217,7 @@ const runQuiz = (() => {
         `;
 
         GKCore.bindTopBar(mount);
+        GKCore.bindGloss(mount);
 
         mount.querySelectorAll("[data-opt-idx]").forEach((btn) => {
           btn.addEventListener("click", () => selectOption(Number(btn.getAttribute("data-opt-idx"))));

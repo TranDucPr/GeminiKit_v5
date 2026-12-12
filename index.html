@@ -407,9 +407,9 @@
       ];
 
       const SAMPLE_FILL = [
-        ["She ___ to London yesterday.", "went", ["go", "goes", "went", "going"], "Có dấu hiệu 'yesterday' → dùng quá khứ đơn (went)."],
+        ["She [earns|kiếm được] a good [monthly|hàng tháng] ___ as an [engineer|kỹ sư].", "salary", ["salary", "wage", "money", "price"], "'Monthly salary' = lương tháng cố định."],
         ["I have lived here ___ 2020.", "since", ["for", "since", "in", "at"], "Mốc thời gian cụ thể (2020) đi với 'since'."],
-        "He is very {confident} before the interview.",
+        "He is very {confident} before the [interview|buổi phỏng vấn].",
         ["If it ___ tomorrow, we will stay home.", "rains", "chia động từ 'rain' — điều kiện loại 1", "Điều kiện loại 1: mệnh đề If chia hiện tại đơn."]
       ];
 
@@ -442,7 +442,7 @@
         fill: {
           desc: "Điền vào chỗ trống hỗ trợ cả 2 chế độ: chọn chip nhanh hoặc tự gõ (hỗ trợ cú pháp siêu gọn {đáp án}).",
           run: (target) => GeminiKit.fill(SAMPLE_FILL, { target }),
-          code: () => `GeminiKit.fill([\n  ["She ___ to London yesterday.", "went", ["go", "went", "going"], "Quá khứ đơn"],\n  "He is very {confident} before the interview."\n]);`
+          code: () => `GeminiKit.fill([\n  ["She [earns|kiếm được] a good [monthly|hàng tháng] ___ as an [engineer|kỹ sư].", "salary", ["salary", "wage", "money"], "Lương tháng cố định."],\n  "He is very {confident} before the [interview|buổi phỏng vấn]."\n]);`
         },
         fix: {
           desc: "Tìm & sửa lỗi sai trong câu: chạm đúng từ bị sai rồi chọn hoặc gõ lại từ đúng.",
